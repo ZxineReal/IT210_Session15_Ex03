@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>Lịch sử đơn hàng</title>
+  <style>
+    .pagination { display: flex; gap: 10px; list-style: none; }
+    .page-item.active .page-link { font-weight: bold; background: #007bff; color: white; }
+    .sort-link { cursor: pointer; text-decoration: underline; }
+    .sort-asc::after { content: " ▲"; }
+    .sort-desc::after { content: " ▼"; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+    th { background-color: #f5f5f5; }
+  </style>
+</head>
+<body>
+<h1>Lịch sử đơn hàng</h1>
+
+<!-- Form lọc theo trạng thái -->
+<form method="get" action="/orders/history" id="filterForm">
+  <input type="hidden" name="userId" th:value="${userId}" />
+  <input type="hidden" name="page" value="0" />
+  <input type="hidden" name="sortBy" th:value="${currentSortBy}" />
+  <input type="hidden" name="sortDir" th:value="${currentSortDir}" />
+
+  <label>Trạng thái:</label>
+  <select name="status" onchange="this.form.submit()">
+    <option th:each="s : ${statuses}"
+            th:value="${s}"
+            th:text="${s}"
+            th:selected="${s == currentStatus}">
+    </option>
+  </select>
+</form>
+
+<!-- Bảng hiển thị đơn hàng -->
+<table>
+  <thead>
+  <tr>
+    <th>
+      <a class="sort-link"
+         th:href="@{/orders/history(userId=${userId}, status=${currentStatus}, page=0, size=${pageSize}, sortBy='id', sortDir=${currentSortBy == 'id' and currentSortDir == 'ASC' ? 'DESC' : 'ASC'})}">
+        Mã đơn
+        <span th:if="${currentSortBy == 'id'}"
+              th:text="${currentSortDir == 'ASC' ? '▲' : '▼'}"></span>
+      </a>
+    </th>
+    <th>
+      <a class="sort-link"
+         th:href="@{/orders/history(userId=${userId}, status=${currentStatus}, page=0, size=${pageSize}, sortBy='createdAt', sortDir=${currentSortBy == 'createdAt' and currentSortDir == 'ASC' ? 'DESC' : 'ASC'})}">
+        Ngày tạo
+        <span th:if="${currentSortBy == 'createdAt'}"
+              th:text="${currentSortDir == 'ASC' ? '▲' : '▼'}"></span>
+      </a>
+    </th>
+    <th>
+      <a class="sort-link"
+         th:href="@{/orders/history(userId=${userId}, status=${currentStatus}, page=0, size=${pageSize}, sortBy='totalAmount', sortDir=${currentSortBy == 'totalAmount' and currentSortDir == 'ASC' ? 'DESC' : 'ASC'})}">
+        Tổng tiền
+        <span th:if="${currentSortBy == 'totalAmount'}"
+              th:text="${currentSortDir == 'ASC' ? '▲' : '▼'}"></span>
+      </a>
+    </th>
+    <th>Trạng thái</th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr th:each="order : ${orderPage.content}">
+    <td th:text="${order.id}"></td>
+    <td th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+    <td th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA')} + ' VNĐ'"></td>
+    <td>
+                    <span th:class="${order.status}">
+                        <span th:if="${order.status == 'PROCESSING'}">Đang xử lý</span>
+                        <span th:if="${order.status == 'DELIVERING'}">Đang giao</span>
+                        <span th:if="${order.status == 'DELIVERED'}">Đã giao</span>
+                        <span th:if="${order.status == 'CANCELLED'}">Đã hủy</span>
+                    </span>
+    </td>
+  </tr>
+  <tr th:if="${orderPage.content.isEmpty()}">
+    <td colspan="4" style="text-align: center">Không có đơn hàng nào</td>
+  </tr>
+  </tbody>
+</table>
+
+<!-- Phân trang -->
+<div th:if="${totalPages > 0}">
+  <ul class="pagination">
+    <!-- Previous button -->
+    <li th:class="${currentPage == 0} ? 'disabled page-item' : 'page-item'">
+      <a class="page-link"
+         th:href="@{/orders/history(userId=${userId}, status=${currentStatus}, page=${currentPage - 1}, size=${pageSize}, sortBy=${currentSortBy}, sortDir=${currentSortDir})}"
+         th:unless="${currentPage == 0}">« Previous</a>
+      <span class="page-link" th:if="${currentPage == 0}">« Previous</span>
+    </li>
+
+    <!-- Page numbers -->
+    <li th:each="pageNum : ${pageNumbers}"
+        th:class="${pageNum == currentPage} ? 'active page-item' : 'page-item'">
+      <a class="page-link"
+         th:href="@{/orders/history(userId=${userId}, status=${currentStatus}, page=${pageNum}, size=${pageSize}, sortBy=${currentSortBy}, sortDir=${currentSortDir})}"
+         th:text="${pageNum + 1}"></a>
+    </li>
+
+    <!-- Next button -->
+    <li th:class="${currentPage + 1 >= totalPages} ? 'disabled page-item' : 'page-item'">
+      <a class="page-link"
+         th:href="@{/orders/history(userId=${userId}, status=${currentStatus}, page=${currentPage + 1}, size=${pageSize}, sortBy=${currentSortBy}, sortDir=${currentSortDir})}"
+         th:unless="${currentPage + 1 >= totalPages}">Next »</a>
+      <span class="page-link" th:if="${currentPage + 1 >= totalPages}">Next »</span>
+    </li>
+  </ul>
+</div>
+
+<!-- Thông tin tổng hợp -->
+<div>
+  <p>Hiển thị <span th:text="${orderPage.numberOfElements}"></span> /
+    <span th:text="${totalElements}"></span> đơn hàng</p>
+</div>
+</body>
+</html>
